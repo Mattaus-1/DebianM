@@ -3,14 +3,6 @@
 Configuracoes do meu desktop Debian/Hyprland, organizadas como pacotes para o
 [GNU Stow](https://www.gnu.org/software/stow/).
 
-Para baixar tudo de uma vez, incluindo os wallpapers:
-
-```bash
-git clone https://github.com/Mattaus-1/DebianM.git ~/dotfiles
-```
-
-Sem git, use o botao **Code > Download ZIP** na pagina do repositorio.
-
 ## Capturas de tela
 
 ![Desktop — captura 1](screenshots/print-2026-10-14_14-47-50-425113880.png)
@@ -18,26 +10,6 @@ Sem git, use o botao **Code > Download ZIP** na pagina do repositorio.
 ![Desktop — captura 2](screenshots/print-2026-10-14_14-47-41-943058158.png)
 
 ![Desktop — captura 3](screenshots/print-2026-10-14_14-46-22-291402221.png)
-
-## Wallpapers
-
-As imagens de fundo usadas no setup ficam versionadas em `wallpapers/`, para
-que seja possivel baixar tudo junto com as configuracoes.
-
-![Pinguim Pen Pen em fundo preto](wallpapers/pinguim-pen-pen-fundo-preto.png)
-
-- [pinguim-pen-pen-fundo-preto.png](wallpapers/pinguim-pen-pen-fundo-preto.png) (1672x941)
-
-![Wallpaper atual](wallpapers/wallpaper-atual-2026-09-20.png)
-
-- [wallpaper-atual-2026-09-20.png](wallpapers/wallpaper-atual-2026-09-20.png) (1672x941)
-
-Para usar uma delas, copie para `~/Imagens` (a pasta que o Waypaper le) e
-selecione pelo Waypaper. Tambem e possivel aplicar direto com o swww:
-
-```bash
-swww img ~/Imagens/pinguim-pen-pen-fundo-preto.png --transition-type any
-```
 
 ## Conteudo
 
@@ -51,10 +23,8 @@ swww img ~/Imagens/pinguim-pen-pen-fundo-preto.png --transition-type any
 - `waypaper`: seletor de wallpapers
 - `fastfetch`: configuracao usada pelo dashboard
 - `local-bin`: comandos auxiliares para bloqueio e wallpaper
-- `wallpapers`: imagens de fundo usadas no setup
-- `docs`: anotacoes sobre o sistema (inicializacao do Debian, GRUB e systemd)
 
-Caches, estado local e binarios nao sao versionados. A tela de
+Caches, estado local, binarios e wallpapers nao sao versionados. A tela de
 bloqueio usa uma captura da tela para nao depender de uma imagem privada.
 
 ## Requisitos
