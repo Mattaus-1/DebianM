@@ -1,12 +1,55 @@
 #!/usr/bin/env python3
 """Extract wallpaper colors; let pywal export and apply the resulting theme."""
 import colorsys
+import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 
 from PIL import Image, ImageOps
+
+ALGORITHM_VERSION = 2
+
+
+def atomic_json(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, temporary = tempfile.mkstemp(prefix=path.name + '.', dir=path.parent)
+    try:
+        with os.fdopen(fd, 'w') as stream:
+            json.dump(value, stream, indent=4)
+            stream.write('\n')
+        os.replace(temporary, path)
+    finally:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
+
+
+def cached_palette(wallpaper, cache):
+    stat = wallpaper.stat()
+    identity = f'{ALGORITHM_VERSION}:{wallpaper}:{stat.st_mtime_ns}:{stat.st_ctime_ns}:{stat.st_size}'
+    key = hashlib.sha256(identity.encode()).hexdigest()
+    entry = cache / 'palettes' / (key + '.json')
+    try:
+        palette = json.loads(entry.read_text())
+        values = [*palette['special'].values(), *palette['colors'].values()]
+        if len(palette['colors']) == 16 and all(
+            isinstance(value, str) and len(value) == 7 and value[0] == '#'
+            and all(ch in '0123456789abcdefABCDEF' for ch in value[1:])
+            for value in values
+        ):
+            return palette
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        pass
+    palette = generate(wallpaper)
+    atomic_json(entry, palette)
+    # Bound disk usage when images are frequently edited or replaced.
+    entries = sorted(entry.parent.glob('*.json'), key=lambda p: p.stat().st_mtime, reverse=True)
+    for old in entries[128:]:
+        old.unlink(missing_ok=True)
+    return palette
 
 
 def luminance(rgb):
@@ -31,6 +74,9 @@ def hex_color(rgb):
 
 def generate(wallpaper):
     with Image.open(wallpaper) as source:
+        # JPEG draft decoding and resizing precede full RGBA allocation.
+        source.draft('RGB', (512, 512))
+        source.thumbnail((256, 256), Image.Resampling.LANCZOS)
         image = ImageOps.exif_transpose(source).convert('RGBA')
         canvas = Image.new('RGBA', image.size, (0, 0, 0, 255))
         image = Image.alpha_composite(canvas, image).convert('RGB')
@@ -75,7 +121,7 @@ def generate(wallpaper):
         chosen[0], chosen[3] = chosen[3], chosen[0]
 
     bright = [readable(rgb, background, 7) for rgb in chosen]
-    muted = readable(colorsys.hls_to_rgb(hue, 0.40, min(saturation, 0.10)), background, 3)
+    muted = readable(colorsys.hls_to_rgb(hue, 0.40, min(saturation, 0.10)), background, 4.5)
     values = [background, *chosen, foreground, muted, *bright, (0.94,) * 3]
     return {
         'wallpaper': str(wallpaper),
@@ -87,12 +133,12 @@ def generate(wallpaper):
 
 def main():
     wallpaper = Path(sys.argv[1]).expanduser().resolve(strict=True)
-    palette = generate(wallpaper)
     cache = Path.home() / '.cache/wal'
     cache.mkdir(parents=True, exist_ok=True)
+    palette = cached_palette(wallpaper, cache)
     theme = cache / 'wallpaper-palette.json'
-    theme.write_text(json.dumps(palette, indent=4) + '\n')
-    subprocess.run(['wal', '--theme', str(theme), '-n', '-q', '-t', '-e'], check=True)
+    atomic_json(theme, palette)
+    subprocess.run(['wal', '--theme', str(theme), '-n', '-q', '-t', '-e'], check=True, timeout=30)
 
 
 if __name__ == '__main__':

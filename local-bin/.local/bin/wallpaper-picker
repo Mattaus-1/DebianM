@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
 export PATH="$HOME/.local/bin:$PATH"
 export GTK_THEME=Adwaita:dark
-exec waypaper "$@"
+waypaper_python=${WAYPAPER_PYTHON:-"$HOME/.local/share/pipx/venvs/waypaper/bin/python"}
+if [[ ! -x "$waypaper_python" ]]; then
+    waypaper_python=$(command -v python3)
+fi
+exec "$waypaper_python" "$HOME/.local/share/waypaper-desktop/launcher.py" "$@"

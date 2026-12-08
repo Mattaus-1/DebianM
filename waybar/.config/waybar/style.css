@@ -274,24 +274,35 @@ window#waybar.hidden {
     background-color: @color5;
     color: @text;
 }
-#pulseaudio-slider slider {
-    min-width: 0px;
-    min-height: 0px;
-    opacity: 0;
-    background-image: none;
+/* Volume control follows the wallpaper palette. */
+#pulseaudio-slider {
+    padding: 0px 10px 0px 2px;
+}
+#pulseaudio-slider trough {
+    min-width: 86px;
+    min-height: 5px;
     border: none;
+    border-radius: 6px;
+    background: alpha(@foreground, 0.20);
+}
+#pulseaudio-slider highlight {
+    min-height: 5px;
+    border: none;
+    border-radius: 6px;
+    background: @color4;
+}
+#pulseaudio-slider slider {
+    min-width: 9px;
+    min-height: 9px;
+    padding: 0px;
+    border: none;
+    border-radius: 50%;
+    background: @foreground;
     box-shadow: none;
 }
-
-#pulseaudio-slider trough {
-    min-width: 80px;
-    min-height: 5px;
-    border-radius: 5px;
-}
-
-#pulseaudio-slider highlight {
-    min-height: 10px;
-    border-radius: 5px;
+#pulseaudio:hover {
+    background: alpha(@color4, 0.15);
+    border-radius: 8px;
 }
 
 #backlight-slider slider {

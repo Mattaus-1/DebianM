@@ -22,7 +22,9 @@ Configuracoes do meu desktop Debian/Hyprland, organizadas como pacotes para o
 - `swaync`: central de notificacoes
 - `waypaper`: seletor de wallpapers
 - `fastfetch`: configuracao usada pelo dashboard
-- `local-bin`: comandos auxiliares para bloqueio e wallpaper
+- `local-bin`: comandos auxiliares para bloqueio, wallpaper e volume
+- `desktop-osd`: indicador de volume e controle que abre ao clicar na Waybar
+- `wal`: modelos do Pywal para Rofi e Kitty
 
 Caches, estado local, binarios e wallpapers nao sao versionados. A tela de
 bloqueio usa uma captura da tela para nao depender de uma imagem privada.
@@ -38,7 +40,7 @@ Dependencias principais:
 hyprland hypridle hyprlock waybar swaync kitty rofi wofi waypaper
 swww pywal python3 python3-pil jq btop fastfetch cava yazi tty-clock unimatrix
 pipewire wireplumber nautilus google-chrome-stable
-grim slurp util-linux systemd
+grim slurp util-linux systemd python3-gi gir1.2-gtk-3.0 gir1.2-gtklayershell-0.1
 ```
 
 Tambem sao usadas as fontes JetBrains Mono, Symbols Nerd Font, FontAwesome,
@@ -60,7 +62,7 @@ Clone o repositorio diretamente na sua pasta pessoal e crie os links:
 ```bash
 git clone https://github.com/Mattaus-1/DebianM.git ~/dotfiles
 cd ~/dotfiles
-stow --target="$HOME" hypr waybar kitty cava rofi wofi swaync waypaper fastfetch local-bin
+stow --target="$HOME" hypr waybar kitty cava rofi wofi swaync waypaper fastfetch local-bin desktop-osd wal
 ```
 
 Se os caminhos de destino ja existirem como arquivos normais, faca backup e
@@ -71,7 +73,7 @@ Para remover os links:
 
 ```bash
 cd ~/dotfiles
-stow --delete --target="$HOME" hypr waybar kitty cava rofi wofi swaync waypaper fastfetch local-bin
+stow --delete --target="$HOME" hypr waybar kitty cava rofi wofi swaync waypaper fastfetch local-bin desktop-osd wal
 ```
 
 ## Ajustes da maquina
@@ -79,7 +81,7 @@ stow --delete --target="$HOME" hypr waybar kitty cava rofi wofi swaync waypaper 
 Edite os monitores no inicio de `hypr/.config/hypr/hyprland.lua`. A configuracao
 atual usa `DP-3` e `HDMI-A-1`, com dois workspaces em cada monitor.
 
-`Super+Espaco` abre o Wofi. Use as setas para cima/baixo para selecionar um
+`Super+Espaco` abre o Rofi, mostrando apenas os aplicativos. Use as setas para cima/baixo para selecionar um
 aplicativo, Enter para abrir e Esc para fechar.
 
 `Print` (ou `Fn+PrtSc`, dependendo do teclado) permite selecionar uma area com
@@ -89,9 +91,12 @@ data e hora no nome do arquivo. Pressione Esc para cancelar.
 `Super+scroll`, em qualquer direcao, alterna entre os dois workspaces do
 monitor em foco. O script de alternancia nao adiciona trava nem espera.
 
-O Waypaper procura imagens em `~/Imagens`. Depois de escolher um wallpaper, os
+O Waypaper continua transparente e procura imagens em `~/Imagens`. Depois de escolher um wallpaper, os
 scripts geram a paleta em `~/.cache/wal` e atualizam Waybar, Rofi, Kitty, SwayNC,
 Cava e btop. Execute o Waypaper uma vez apos instalar para criar esses arquivos de paleta.
+A aplicacao da imagem acontece uma unica vez, com transicao suave; o
+post-command usa `--colors-only` para atualizar apenas as cores. O Rofi e a
+central de notificacoes acompanham a paleta exportada.
 
 O Waypaper abre centralizado em uma janela flutuante de 900x650, sem blur nem
 sombra. O script `waybar-kitty-sync.py` aplica a paleta da Waybar aos sockets das
@@ -104,6 +109,51 @@ observador do systemd:
 systemctl --user daemon-reload
 systemctl --user enable --now waybar-kitty-sync.path
 ```
+
+## Volume pela Waybar
+
+Clique no icone de volume para abrir uma pequena barra abaixo da Waybar;
+arraste para ajustar e clique novamente para fechar. O botao direito alterna
+mudo e a roda do mouse ajusta o volume em passos de 5%. As teclas de audio,
+quando presentes, mostram um indicador que desaparece sozinho. Os controles
+seguem as cores do wallpaper e limitam o volume a 100%.
+
+O servico `desktop-osd.service` inicia sob demanda, sem precisar habilita-lo:
+
+```bash
+systemctl --user daemon-reload
+```
+
+No Debian, os componentes GTK usados pelo indicador podem ser instalados com:
+
+```bash
+sudo apt install python3-gi gir1.2-gtk-3.0 gir1.2-gtklayershell-0.1
+```
+
+Brilho depende de hardware e permissoes: telas internas precisam de
+`brightnessctl` e um dispositivo em `/sys/class/backlight`. Os monitores
+externos desta configuracao continuam usando o ajuste fisico do monitor.
+
+## Melhorias do Waypaper e da paleta
+
+`Super+W` ou `F3` abre a galeria; repetir o atalho foca a janela existente.
+O visual, a transparencia e o modo Zen foram mantidos. Escolher uma imagem,
+por clique, Enter ou selecao aleatoria, fecha a galeria enquanto a troca termina.
+A busca aceita nomes sem acentos, a selecao usa os resultados visiveis e uma
+busca sem resultados nao aplica outra imagem. Miniaturas editadas sao
+atualizadas e caches corrompidos sao recriados.
+
+O adaptador local foi validado com Waypaper 2.9 e usa a biblioteca do Waypaper
+sem modificar o pacote instalado. `wallpaper-picker` procura primeiro o Python
+no ambiente padrao do pipx (`~/.local/share/pipx/venvs/waypaper/bin/python`),
+depois o Python do sistema. Se necessario, indique outro ambiente com
+`WAYPAPER_PYTHON=/caminho/para/python`.
+
+O extrator do wallpaper mantem um cache de ate 128 paletas e regenera entradas
+invalidadas por edicao da imagem. Imagens grandes sao reduzidas antes da
+conversao RGBA; textos discretos recebem contraste minimo de 4,5:1 contra o
+fundo gerado. A sincronizacao tolera um Kitty indisponivel e nao troca o
+wallpaper quando a extracao de uma imagem invalida falha no uso direto do script.
 
 A sincronizacao manual usa as declaracoes `@define-color`; cores literais
 isoladas em regras CSS nao sao convertidas em cores do terminal.

@@ -1,0 +1,63 @@
+@import url("../../.cache/wal/colors-waybar.css");
+#desktop-osd {
+    background: @background;
+    color: @foreground;
+    border: 1px solid alpha(@color4, 0.65);
+    border-radius: 16px;
+    padding: 16px 20px;
+    font-family: "Cantarell", sans-serif;
+    font-size: 14px;
+}
+#desktop-osd image, #osd-value { color: @color4; }
+#desktop-osd progressbar trough {
+    background: mix(@background, @foreground, 0.18);
+    border: none;
+    border-radius: 6px;
+    min-height: 6px;
+}
+#desktop-osd progressbar progress {
+    background: @color4;
+    border: none;
+    border-radius: 6px;
+    min-height: 6px;
+}
+
+#volume-popup {
+    background: @background;
+    color: @foreground;
+    border: 1px solid alpha(@color4, 0.65);
+    border-radius: 14px;
+    font-family: "Cantarell", sans-serif;
+    font-size: 14px;
+}
+#volume-popup button {
+    background: transparent;
+    color: @color4;
+    border: none;
+    box-shadow: none;
+    padding: 4px;
+    min-width: 18px;
+    min-height: 18px;
+}
+#volume-popup button:hover {
+    background: alpha(@color4, 0.15);
+    border-radius: 6px;
+}
+#volume-popup scale trough {
+    background: alpha(@foreground, 0.20);
+    min-height: 6px;
+    border: none;
+    border-radius: 6px;
+}
+#volume-popup scale highlight {
+    background: @color4;
+    border: none;
+    border-radius: 6px;
+}
+#volume-popup scale slider {
+    background: @foreground;
+    border: none;
+    box-shadow: none;
+    min-width: 14px;
+    min-height: 14px;
+}

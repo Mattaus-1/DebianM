@@ -1,0 +1,11 @@
+// Gerado pelo pywal ao trocar o wallpaper.
+* {{
+    surface: {background};
+    raised: {background};
+    muted: {color8};
+    accent: {color4};
+    selected: {color4};
+    foreground: {foreground};
+    on-selected: {background};
+    urgent: {color1};
+}}

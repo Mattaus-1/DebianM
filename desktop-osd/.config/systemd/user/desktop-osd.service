@@ -1,0 +1,9 @@
+[Unit]
+Description=Indicador de volume e brilho com cores do wallpaper
+
+[Service]
+Type=simple
+Environment=GDK_BACKEND=wayland
+ExecStart=/usr/bin/python3 %h/.local/share/desktop-osd/osd.py --server
+Restart=on-failure
+RestartSec=2

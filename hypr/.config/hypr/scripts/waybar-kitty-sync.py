@@ -76,29 +76,26 @@ def sync():
         return '#' + digits[:6]
 
     bar_colors = [rgb(resolve(name)) for name in ('color1', 'color4', 'color7')]
-    cava_file.parent.mkdir(parents=True, exist_ok=True)
-    template = cava_file.with_name('config.example')
     if cava_file.exists():
         original = cava_file.read_text()
-    elif template.exists():
-        original = template.read_text()
-    else:
-        original = '[general]\nframerate = 60\n\n[output]\nmethod = noncurses\n'
-    block = ('[color]\nbackground = default\ngradient = 1\ngradient_count = 3\n'
-             + ''.join(f"gradient_color_{i} = '{color}'\n" for i, color in enumerate(bar_colors, 1)))
-    section = re.compile(r'^\[color\]\n.*?(?=^\[|\Z)', re.MULTILINE | re.DOTALL)
-    updated = section.sub(lambda _: block + '\n', original, count=1) if section.search(original) else original + '\n' + block
-    if atomic_write(cava_file, updated):
-        result = subprocess.run(['pgrep', '-u', str(os.getuid()), '-x', 'cava'], capture_output=True, text=True, check=False)
-        for pid in result.stdout.splitlines():
-            try:
-                os.kill(int(pid), signal.SIGUSR2)
-            except (ProcessLookupError, PermissionError):
-                pass
+        block = ('[color]\nbackground = default\ngradient = 1\ngradient_count = 3\n'
+                 + ''.join(f"gradient_color_{i} = '{color}'\n" for i, color in enumerate(bar_colors, 1)))
+        section = re.compile(r'^\[color\]\n.*?(?=^\[|\Z)', re.MULTILINE | re.DOTALL)
+        updated = section.sub(lambda _: block + '\n', original, count=1) if section.search(original) else original + '\n' + block
+        if atomic_write(cava_file, updated):
+            result = subprocess.run(['pgrep', '-u', str(os.getuid()), '-x', 'cava'], capture_output=True, text=True, check=False)
+            for pid in result.stdout.splitlines():
+                try:
+                    os.kill(int(pid), signal.SIGUSR2)
+                except (ProcessLookupError, PermissionError):
+                    pass
 
     for socket in Path('/tmp').glob('kitty-socket-*'):
         if socket.is_socket() and socket.stat().st_uid == os.getuid():
-            subprocess.run(['kitty', '@', '--to', f'unix:{socket}', 'set-colors', '--all', '--configured', str(kitty_file)], timeout=3, check=False)
+            try:
+                subprocess.run(['kitty', '@', '--to', f'unix:{socket}', 'set-colors', '--all', '--configured', str(kitty_file)], timeout=3, check=False)
+            except (subprocess.TimeoutExpired, OSError) as error:
+                print(f'Kitty indisponível ({socket.name}): {error}', file=sys.stderr)
     subprocess.run(['pkill', '-u', str(os.getuid()), '-USR2', '-x', 'waybar'], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
